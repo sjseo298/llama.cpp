@@ -294,7 +294,8 @@ Testing:
    - Any custom fork commits listed in `git log upstream/master..HEAD`: **Preserve and adapt** to upstream APIs; never revert them.
    - All other upstream files: **Upstream wins**.
    - Ensure zero conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) remain.
-4. **Mandatory Build (Apple Silicon Metal + Accelerate BLAS)**:
+4. **Mandatory Build — Ready-to-Use Binaries (Apple Silicon Metal + Accelerate BLAS)**:
+   **Never finish a sync with only a git merge.** Always recompile and verify the release binaries in `build/bin/` so `llama-server`, `llama-cli`, `llama-fit-params`, and `llama-bench` are compiled and ready to use for the new `HEAD`:
    ```sh
    cmake -B build -DGGML_METAL=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=Apple -DGGML_NATIVE=ON -DCMAKE_BUILD_TYPE=Release && \
    cmake --build build --config Release -j$(sysctl -n hw.ncpu)
