@@ -249,3 +249,61 @@ Chat template and parser:
 
 Testing:
 - [Slice model](skills/slice-model/SKILL.md) - build a small slice (few layers/experts) of a big HF model without downloading the full weights, to test conversion and inference
+
+---
+
+## Fork Maintenance & Upstream Sync (`sjseo298/llama.cpp`)
+
+> Read [`ARCHITECTURE.md`](ARCHITECTURE.md) for the layer map and runtime contracts with `llamacppselector`.
+> Note: The upstream PR submission rules above apply to `ggml-org/llama.cpp` (private/personal forks are exempt per line 30).
+
+### Fork Identity & Current Delta
+
+| Item | Value |
+|---|---|
+| Fork (`origin`) | `https://github.com/sjseo298/llama.cpp.git` |
+| Upstream (`upstream`) | `https://github.com/ggml-org/llama.cpp.git` |
+| Tracking branch | `master` (tracks `origin/master`, syncs from `upstream/master`) |
+| Architecture doc | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Orchestrator | `llamacppselector` (`GGUFProvider`, `MetalComputeGraphProbe`, `EngineUpdater.Component.llamaCpp`) |
+
+- **Current fork delta vs `upstream/master`**: Clean tracking fork (`0` custom code commits; only fork docs `ARCHITECTURE.md` and this section in `AGENTS.md`).
+- **Preservation rule**: If future fork patches are added (e.g., Metal/BLAS optimizations, MTP `draft-mtp` patches, CMake flags, or server endpoints), list them here and in `ARCHITECTURE.md` §4, and NEVER discard them during merges.
+- **Contracts with `llamacppselector` to verify on every sync**:
+  - `llama-server` flags and endpoints: `/health`, `/props`, `/slots`, `/slots/N?action=save|restore`, `/metrics`, `/lora-adapters`, `-fa on`, symmetric Metal Flash Attention KV types (`q8_0`, `q5_1`, `q5_0`, `q4_0`), `--mmproj`, `--spec-type draft-mtp`, `--cache-ram`, `-ngl`.
+  - `llama-fit-params` output format (used by `MetalComputeGraphProbe`).
+
+### Upstream Sync Procedure (Mandatory for Any Agent)
+
+1. **Fetch & Fast-Exit Check**:
+   ```sh
+   git status --short
+   git fetch upstream master
+   git rev-list --count HEAD..upstream/master
+   ```
+   If the count is `0` and `./build/bin/llama-cli` + `./build/bin/llama-server` are already built for `HEAD` and pass `--version`, stop immediately (fast-exit).
+2. **Inspect Fork Delta**:
+   ```sh
+   git log --oneline upstream/master..HEAD
+   git diff --stat upstream/master...HEAD
+   ```
+3. **Merge**:
+   ```sh
+   git merge --no-edit upstream/master
+   ```
+   - `ARCHITECTURE.md` and this `Fork Maintenance & Upstream Sync` section in `AGENTS.md`: **Fork wins** (keep upstream's `AGENTS.md` updates above the separator).
+   - Any custom fork commits listed in `git log upstream/master..HEAD`: **Preserve and adapt** to upstream APIs; never revert them.
+   - All other upstream files: **Upstream wins**.
+   - Ensure zero conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) remain.
+4. **Mandatory Build (Apple Silicon Metal + Accelerate BLAS)**:
+   ```sh
+   cmake -B build -DGGML_METAL=ON -DGGML_BLAS=ON -DGGML_BLAS_VENDOR=Apple -DGGML_NATIVE=ON -DCMAKE_BUILD_TYPE=Release && \
+   cmake --build build --config Release -j$(sysctl -n hw.ncpu)
+   ```
+5. **Mandatory Smoke Test**:
+   ```sh
+   ./build/bin/llama-cli --version && ./build/bin/llama-server --version
+   ```
+6. **Git Commit & Push Policy**:
+   - Leave the merge cleanly committed on local `master`.
+   - **Do NOT run `git push`** when invoked by `llamacppselector`'s `EngineUpdater` (the host pushes to `origin/master` only after verifying its APFS binary snapshot smoke test). Only push manually when explicitly requested by the user.
