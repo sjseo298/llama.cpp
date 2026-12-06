@@ -369,6 +369,8 @@ if (GGML_METAL AND NOT GGML_BACKEND_DL)
     # calls the Metal backend's graph optimizer and fusion table directly
     llama_build_and_test(test-metal-graph-optimize.cpp  LABEL "main behavior backend"  LINK ggml ggml-metal)
     target_include_directories(test-metal-graph-optimize PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src ${PROJECT_SOURCE_DIR}/ggml/src/ggml-metal)
+    llama_build_and_test(test-metal-kv-rows.cpp         LABEL "main behavior backend"  LINK ggml ggml-metal)
+    target_include_directories(test-metal-kv-rows PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src ${PROJECT_SOURCE_DIR}/ggml/src/ggml-metal)
 endif()
 
 llama_build(test-backend-ops.cpp LINK ggml Threads::Threads)

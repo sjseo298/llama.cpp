@@ -3697,7 +3697,8 @@ size_t ggml_metal_op_flash_attn_ext_extra_rows(const ggml_tensor * op) {
     // note: when V is a view of K, the gathered V is read from the gathered K, so only K is gathered
     const bool v_is_view_of_k = ggml_metal_op_flash_attn_ext_v_is_view_of_k(op);
 
-    const ggml_type kv_type = ggml_metal_op_flash_attn_ext_kv_type(op);
+    // rows_gather dequantizes quantized K/V to F16, even when the vec path would keep kv_type quantized
+    const ggml_type kv_type = ggml_is_quantized(op->src[1]->type) ? GGML_TYPE_F16 : op->src[1]->type;
 
     const size_t k_size = GGML_PAD(ggml_type_size(kv_type)*(size_t) ne10*n_rows*ne12*n_slices, 16);
     const size_t v_size = v_is_view_of_k ? 0 : GGML_PAD(ggml_type_size(kv_type)*(size_t) ne20*n_rows*ne22*n_slices, 16);

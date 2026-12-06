@@ -266,7 +266,9 @@ Testing:
 | Architecture doc | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | Orchestrator | `llamacppselector` (`GGUFProvider`, `MetalComputeGraphProbe`, `EngineUpdater.Component.llamaCpp`) |
 
-- **Current fork delta vs `upstream/master`**: Clean tracking fork (`0` custom code commits; only fork docs `ARCHITECTURE.md` and this section in `AGENTS.md`).
+- **Current fork delta vs `upstream/master`**:
+  - Fork docs (`ARCHITECTURE.md` and this section in `AGENTS.md`).
+  - Metal `FLASH_ATTN_EXT` `kv_rows` scratch sizing fix (`ggml/src/ggml-metal/ggml-metal-ops.cpp`: `ggml_metal_op_flash_attn_ext_extra_rows` uses `F16` for quantized K/V so the `vec`/`tg` path does not multiply `ggml_type_size(Q8_0)` without dividing by `blck_size`, regression from `a4e5552db` / `#33608`) + unit test `tests/test-metal-kv-rows.cpp` (`tests/CMakeLists.txt`). Keep until fixed upstream.
 - **Preservation rule**: If future fork patches are added (e.g., Metal/BLAS optimizations, MTP `draft-mtp` patches, CMake flags, or server endpoints), list them here and in `ARCHITECTURE.md` §4, and NEVER discard them during merges.
 - **Contracts with `llamacppselector` to verify on every sync**:
   - `llama-server` flags and endpoints: `/health`, `/props`, `/slots`, `/slots/N?action=save|restore`, `/metrics`, `/lora-adapters`, `-fa on`, symmetric Metal Flash Attention KV types (`q8_0`, `q5_1`, `q5_0`, `q4_0`), `--mmproj`, `--spec-type draft-mtp`, `--cache-ram`, `-ngl`.
